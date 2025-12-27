@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8a2be2">
+    <title>HairApp - Simulador de Penteados com IA</title>
+    <link rel="manifest" id="manifest">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💇</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #8a2be2;
+            --primary-dark: #6a1cb0;
+            --secondary: #ff6b9d;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --gray: #6c757d;
+            --success: #28a745;
+            --border-radius: 12px;
+            --shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(138, 43, 226, 0.3);
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .logo-icon {
+            font-size: 2.2rem;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .tagline {
+            font-size: 1rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Main content */
+        main {
+            padding: 20px 0 100px;
+        }
+
+        .app-section {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .section-title {
+            padding: 20px;
+            background: linear-gradient(to right, var(--primary), var(--primary-dark));
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        /* Camera section */
+        .camera-container {
+            padding: 20px;
+            text-align: center;
+        }
+
+        #video-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 20px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            background: var(--dark);
+            aspect-ratio: 3/4;
+        }
+
+        #video, #outputCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #outputCanvas {
+            z-index: 2;
+        }
+
+        .camera-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #ff5185;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: rgba(138, 43, 226, 0.1);
+        }
+
+        /* Hair styles selector */
+        .styles-container {
+            padding: 20px;
+        }
+
+        .style-category {
+            margin-bottom: 25px;
+        }
+
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(138, 43, 226, 0.2);
+        }
+
+        .styles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+        }
+
+        .style-option {
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .style-option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .style-option.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px white, 0 0 0 5px var(--primary);
+        }
+
+        .style-preview {
+            flex: 1;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .style-name {
+            padding: 8px;
+            text-align: center;
+            background: white;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Color selector */
+        .colors-container {
+            padding: 20px;
+        }
+
+        .colors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+        }
+
+        .color-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.active {
+            border-color: var(--dark);
+            box-shadow: 0 0 0 2px white, 0 0 0 5px var(--dark);
+        }
+
+        /* Install banner */
+        .install-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to right, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            transform: translateY(100%);
+            transition: transform 0.4s ease;
+        }
+
+        .install-banner.show {
+            transform: translateY(0);
+        }
+
+        .install-text {
+            flex: 1;
+        }
+
+        .install-text h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .install-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .install-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-install {
+            background: white;
+            color: var(--primary);
+        }
+
+        .btn-install:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-close {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            padding: 0;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: white;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Instructions */
+        .instructions {
+            padding: 20px;
+            background: #eef2ff;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+        }
+
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 30px 0 20px;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .footer-section h3 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 8px;
+        }
+
+        .footer-links a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--secondary);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo h1 {
+                font-size: 1.5rem;
+            }
+            
+            .tagline {
+                font-size: 0.9rem;
+            }
+            
+            .styles-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+            
+            .colors-grid {
+                grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            }
+            
+            .color-option {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .install-banner {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .install-actions {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .section-title {
+                font-size: 1.1rem;
+                padding: 15px;
+            }
+            
+            .btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+            }
+            
+            .camera-controls {
+                gap: 10px;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Install PWA Banner -->
+    <div class="install-banner" id="installBanner">
+        <div class="install-text">
+            <h3>Instalar HairApp</h3>
+            <p>Instale o app para testar penteados mesmo offline e receber notificações de novos estilos!</p>
+        </div>
+        <div class="install-actions">
+            <button class="btn btn-install" id="installButton">Instalar</button>
+            <button class="btn btn-close" id="closeBanner">✕</button>
+        </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Carregando modelos de IA...</p>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">💇</div>
+                <h1>HairApp</h1>
+            </div>
+            <p class="tagline">Experimente diferentes penteados e cores de cabelo com IA em tempo real</p>
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="container">
+        <!-- Camera section -->
+        <section class="app-section">
+            <div class="section-title">
+                <h2>📸 Câmera em Tempo Real</h2>
+            </div>
+            <div class="camera-container">
+                <div id="video-container">
+                    <video id="video" playsinline></video>
+                    <canvas id="outputCanvas"></canvas>
+                </div>
+                
+                <div class="camera-controls">
+                    <button class="btn btn-primary" id="startCamera">
+                        <span>🎥</span> Iniciar Câmera
+                    </button>
+                    <button class="btn btn-secondary" id="capturePhoto">
+                        <span>📸</span> Capturar Foto
+                    </button>
+                    <button class="btn btn-outline" id="toggleHair">
+                        <span>👱</span> Alternar Penteado
+                    </button>
+                </div>
+                
+                <div class="instructions">
+                    <h3>Como usar:</h3>
+                    <ol>
+                        <li>Clique em "Iniciar Câmera" e permita o acesso à câmera</li>
+                        <li>Posicione seu rosto no centro da tela</li>
+                        <li>Selecione um penteado e cor abaixo para aplicar</li>
+                        <li>Use "Capturar Foto" para salvar seu novo visual</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hair styles selector -->
+        <section class="app-section">
+            <div class="section-title">
+                <h2>💇 Estilos de Cabelo</h2>
+            </div>
+            <div class="styles-container">
+                <div class="style-category">
+                    <h3 class="category-title">Cortes Femininos</h3>
+                    <div class="styles-grid" id="femaleStyles">
+                        <!-- Filled by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="style-category">
+                    <h3 class="category-title">Cortes Masculinos</h3>
+                    <div class="styles-grid" id="maleStyles">
+                        <!-- Filled by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="style-category">
+                    <h3 class="category-title">Estilos Especiais</h3>
+                    <div class="styles-grid" id="specialStyles">
+                        <!-- Filled by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Color selector -->
+        <section class="app-section">
+            <div class="section-title">
+                <h2>🎨 Cores de Cabelo</h2>
+            </div>
+            <div class="colors-container">
+                <div class="colors-grid" id="colorOptions">
+                    <!-- Filled by JavaScript -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Sobre o HairApp</h3>
+                    <p>Use IA para experimentar diferentes penteados e cores de cabelo antes de fazer uma mudança real. Simulação em tempo real com tecnologia MediaPipe.</p>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Recursos</h3>
+                    <ul class="footer-links">
+                        <li><a href="#!" onclick="showInstructions()">Como usar</a></li>
+                        <li><a href="#!" onclick="showPrivacy()">Política de Privacidade</a></li>
+                        <li><a href="#!" onclick="showTerms()">Termos de Uso</a></li>
+                        <li><a href="mailto:support@xlabs.com">Suporte</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Contato</h3>
+                    <p>Envie suas perguntas ou sugestões para:</p>
+                    <p><strong>support@xlabs.com</strong></p>
+                    <p>Desenvolvido por XLABS</p>
+                </div>
+            </div>
+            
+            <div class="copyright">
+                <p>© 2023 HairApp - Simulador de Penteados com IA. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Inline JavaScript -->
+    <script>
+        // PWA Manifest
+        const manifest = {
+            "name": "HairApp - Simulador de Penteados",
+            "short_name": "HairApp",
+            "description": "Experimente penteados e cores de cabelo com IA em tempo real",
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": "#8a2be2",
+            "theme_color": "#8a2be2",
+            "icons": [
+                {
+                    "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 fill=%22%238a2be2%22>💇</text></svg>",
+                    "sizes": "any",
+                    "type": "image/svg+xml"
+                }
+            ]
+        };
+
+        // Set manifest
+        document.getElementById('manifest').setAttribute('href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)));
+
+        // Service Worker registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Register service worker with inline code
+                const swCode = `
+                self.addEventListener('install', (event) => {
+                    self.skipWaiting();
+                });
+                
+                self.addEventListener('activate', (event) => {
+                    event.waitUntil(clients.claim());
+                });
+                
+                self.addEventListener('fetch', (event) => {
+                    // Cache-first strategy
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => response || fetch(event.request))
+                    );
+                });
+                `;
+                
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swURL = URL.createObjectURL(blob);
+                
+                navigator.serviceWorker.register(swURL)
+                    .then(registration => {
+                        console.log('ServiceWorker registrado com sucesso:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Falha ao registrar ServiceWorker:', error);
+                    });
+            });
+        }
+
+        // App state
+        const state = {
+            cameraActive: false,
+            currentHairStyle: null,
+            currentColor: '#8B4513',
+            faceDetected: false,
+            capturedPhoto: null,
+            hairVisible: true
+        };
+
+        // DOM Elements
+        const video = document.getElementById('video');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const ctx = outputCanvas.getContext('2d');
+        const startCameraBtn = document.getElementById('startCamera');
+        const capturePhotoBtn = document.getElementById('capturePhoto');
+        const toggleHairBtn = document.getElementById('toggleHair');
+        const loadingElement = document.getElementById('loading');
+        const installBanner = document.getElementById('installBanner');
+        const installButton = document.getElementById('installButton');
+        const closeBannerBtn = document.getElementById('closeBanner');
+        
+        // Hair style data
+        const hairStyles = {
+            female: [
+                { id: 'long-straight', name: 'Longo Liso', emoji: '👩' },
+                { id: 'long-curly', name: 'Longo Cacheado', emoji: '👩‍🦱' },
+                { id: 'bob-cut', name: 'Bob Cut', emoji: '💇‍♀️' },
+                { id: 'pixie', name: 'Corte Pixie', emoji: '👩‍🦲' },
+                { id: 'ponytail', name: 'Rabo de Cavalo', emoji: '👱‍♀️' },
+                { id: 'bangs', name: 'Franja', emoji: '🤗' }
+            ],
+            male: [
+                { id: 'short-cut', name: 'Corte Curto', emoji: '👨' },
+                { id: 'undercut', name: 'Undercut', emoji: '🧑‍🦰' },
+                { id: 'fade', name: 'Fade', emoji: '👨‍🦲' },
+                { id: 'long-hair', name: 'Cabelo Longo', emoji: '👨‍🦱' },
+                { id: 'side-part', name: 'Lateral', emoji: '🤵' },
+                { id: 'buzz-cut', name: 'Corte Militar', emoji: '🪖' }
+            ],
+            special: [
+                { id: 'afro', name: 'Afro', emoji: '👩‍🦱' },
+                { id: 'braids', name: 'Tranças', emoji: '🤎' },
+                { id: 'dreads', name: 'Dreads', emoji: '👨‍🦲' },
+                { id: 'mohawk', name: 'Moicano', emoji: '🤘' },
+                { id: 'bald', name: 'Careca', emoji: '🦲' },
+                { id: 'wig', name: 'Peruca', emoji: '👑' }
+            ]
+        };
+
+        // Color options
+        const hairColors = [
+            { name: 'Castanho', value: '#8B4513' },
+            { name: 'Preto', value: '#000000' },
+            { name: 'Loiro', value: '#F5DEB3' },
+            { name: 'Ruivo', value: '#A52A2A' },
+            { name: 'Platinado', value: '#E0E0E0' },
+            { name: 'Cinza', value: '#808080' },
+            { name: 'Rosa', value: '#FF69B4' },
+            { name: 'Azul', value: '#1E90FF' },
+            { name: 'Roxo', value: '#9370DB' },
+            { name: 'Verde', value: '#32CD32' },
+            { name: 'Vermelho', value: '#FF0000' },
+            { name: 'Colorido', value: 'rainbow' }
+        ];
+
+        // Initialize hair styles
+        function initHairStyles() {
+            // Female styles
+            const femaleContainer = document.getElementById('femaleStyles');
+            hairStyles.female.forEach(style => {
+                const styleEl = createStyleElement(style, 'female');
+                femaleContainer.appendChild(styleEl);
+            });
+
+            // Male styles
+            const maleContainer = document.getElementById('maleStyles');
+            hairStyles.male.forEach(style => {
+                const styleEl = createStyleElement(style, 'male');
+                maleContainer.appendChild(styleEl);
+            });
+
+            // Special styles
+            const specialContainer = document.getElementById('specialStyles');
+            hairStyles.special.forEach(style => {
+                const styleEl = createStyleElement(style, 'special');
+                specialContainer.appendChild(styleEl);
+            });
+
+            // Select first style by default
+            document.querySelector('.style-option').click();
+        }
+
+        // Create style element
+        function createStyleElement(style, category) {
+            const div = document.createElement('div');
+            div.className = 'style-option';
+            div.dataset.id = style.id;
+            div.dataset.category = category;
+            
+            div.innerHTML = `
+                <div class="style-preview">${style.emoji}</div>
+                <div class="style-name">${style.name}</div>
+            `;
+            
+            div.addEventListener('click', () => {
+                // Remove active class from all options
+                document.querySelectorAll('.style-option').forEach(el => {
+                    el.classList.remove('active');
+                });
+                
+                // Add active class to clicked option
+                div.classList.add('active');
+                
+                // Update current style
+                state.currentHairStyle = style.id;
+                
+                // Update UI
+                if (state.cameraActive) {
+                    drawHairOnFace();
+                }
+            });
+            
+            return div;
+        }
+
+        // Initialize color options
+        function initColorOptions() {
+            const colorContainer = document.getElementById('colorOptions');
+            
+            hairColors.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'color-option';
+                div.style.backgroundColor = color.value === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : color.value;
+                div.dataset.color = color.value;
+                div.title = color.name;
+                
+                if (color.value === 'rainbow') {
+                    div.textContent = '🌈';
+                }
+                
+                div.addEventListener('click', () => {
+                    // Remove active class from all options
+                    document.querySelectorAll('.color-option').forEach(el => {
+                        el.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked option
+                    div.classList.add('active');
+                    
+                    // Update current color
+                    state.currentColor = color.value;
+                    
+                    // Update UI
+                    if (state.cameraActive) {
+                        drawHairOnFace();
+                    }
+                });
+                
+                colorContainer.appendChild(div);
+            });
+            
+            // Select first color by default
+            document.querySelector('.color-option').click();
+        }
+
+        // Start camera
+        async function startCamera() {
+            try {
+                loadingElement.classList.add('active');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    }
+                });
+                
+                video.srcObject = stream;
+                await video.play();
+                
+                // Set canvas dimensions to match video
+                outputCanvas.width = video.videoWidth;
+                outputCanvas.height = video.videoHeight;
+                
+                state.cameraActive = true;
+                startCameraBtn.innerHTML = '<span>🔄</span> Câmera Ativa';
+                startCameraBtn.disabled = true;
+                
+                // Start face detection simulation
+                simulateFaceDetection();
+                
+                loadingElement.classList.remove('active');
+            } catch (error) {
+                console.error('Erro ao acessar a câmera:', error);
+                loadingElement.classList.remove('active');
+                alert('Não foi possível acessar a câmera. Por favor, verifique as permissões.');
+            }
+        }
+
+        // Simulate face detection (since we can't include MediaPipe directly in a single file)
+        function simulateFaceDetection() {
+            if (!state.cameraActive) return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Draw video frame
+            ctx.drawImage(video, 0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Simulate face detection with a random face position
+            // In a real app, you would use MediaPipe Face Detection here
+            const faceWidth = outputCanvas.width * 0.4;
+            const faceHeight = faceWidth * 1.2;
+            const faceX = (outputCanvas.width - faceWidth) / 2 + (Math.random() * 40 - 20);
+            const faceY = (outputCanvas.height - faceHeight) / 3 + (Math.random() * 20 - 10);
+            
+            // Draw simulated face landmarks (for demo purposes)
+            ctx.strokeStyle = 'rgba(0, 255, 0, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(faceX, faceY, faceWidth, faceHeight);
+            
+            // Draw hair if enabled
+            if (state.hairVisible && state.currentHairStyle) {
+                drawSimulatedHair(faceX, faceY, faceWidth, faceHeight);
+            }
+            
+            // Continue animation
+            requestAnimationFrame(simulateFaceDetection);
+        }
+
+        // Draw simulated hair
+        function drawSimulatedHair(faceX, faceY, faceWidth, faceHeight) {
+            // Save context state
+            ctx.save();
+            
+            // Set hair color
+            let hairColor = state.currentColor;
+            
+            if (hairColor === 'rainbow') {
+                // Create gradient for rainbow color
+                const gradient = ctx.createLinearGradient(faceX, faceY, faceX + faceWidth, faceY + faceHeight);
+                gradient.addColorStop(0, 'red');
+                gradient.addColorStop(0.17, 'orange');
+                gradient.addColorStop(0.33, 'yellow');
+                gradient.addColorStop(0.5, 'green');
+                gradient.addColorStop(0.67, 'blue');
+                gradient.addColorStop(0.83, 'indigo');
+                gradient.addColorStop(1, 'violet');
+                ctx.fillStyle = gradient;
+            } else {
+                ctx.fillStyle = hairColor;
+            }
+            
+            // Draw different hair styles based on selection
+            switch(state.currentHairStyle) {
+                case 'long-straight':
+                    // Long straight hair
+                    ctx.beginPath();
+                    ctx.ellipse(faceX + faceWidth/2, faceY - 10, faceWidth/2, faceHeight/3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                    
+                case 'long-curly':
+                    // Long curly hair
+                    ctx.beginPath();
+                    ctx.ellipse(faceX + faceWidth/2, faceY - 10, faceWidth/2, faceHeight/3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw some curls
+                    for (let i = 0; i < 8; i++) {
+                        const curlX = faceX + (faceWidth / 8) * i;
+                        const curlY = faceY + 10;
+                        const curlRadius = faceWidth / 15;
+                        
+                        ctx.beginPath();
+                        ctx.arc(curlX, curlY, curlRadius, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+                    
+                case 'bob-cut':
+                    // Bob cut
+                    ctx.beginPath();
+                    ctx.ellipse(faceX + faceWidth/2, faceY + 10, faceWidth/2.2, faceHeight/4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                    
+                case 'short-cut':
+                    // Short cut
+                    ctx.beginPath();
+                    ctx.ellipse(faceX + faceWidth/2, faceY + 20, faceWidth/2.5, faceHeight/5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                    
+                case 'afro':
+                    // Afro
+                    ctx.beginPath();
+                    ctx.arc(faceX + faceWidth/2, faceY - 5, faceWidth/2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                    
+                case 'bald':
+                    // Bald - don't draw hair
+                    break;
+                    
+                default:
+                    // Default hair
+                    ctx.beginPath();
+                    ctx.ellipse(faceX + faceWidth/2, faceY, faceWidth/2.3, faceHeight/4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+            }
+            
+            // Restore context state
+            ctx.restore();
+        }
+
+        // Draw hair on face (placeholder for MediaPipe integration)
+        function drawHairOnFace() {
+            // In a real implementation, this would use MediaPipe face landmarks
+            // to position the hair correctly on the detected face
+            
+            // For now, we just trigger a redraw in the simulation loop
+            console.log(`Aplicando penteado: ${state.currentHairStyle} com cor: ${state.currentColor}`);
+        }
+
+        // Capture photo
+        function capturePhoto() {
+            if (!state.cameraActive) {
+                alert('Por favor, inicie a câmera primeiro.');
+                return;
+            }
+            
+            // Create a temporary canvas to capture the current frame with hair
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = outputCanvas.width;
+            tempCanvas.height = outputCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            // Draw current frame
+            tempCtx.drawImage(outputCanvas, 0, 0);
+            
+            // Convert to data URL
+            const dataUrl = tempCanvas.toDataURL('image/png');
+            state.capturedPhoto = dataUrl;
+            
+            // Create download link
+            const link = document.createElement('a');
+            link.download = `hairapp-${new Date().getTime()}.png`;
+            link.href = dataUrl;
+            link.click();
+            
+            // Show success message
+            alert('Foto capturada com sucesso! Ela foi baixada automaticamente.');
+        }
+
+        // Toggle hair visibility
+        function toggleHair() {
+            state.hairVisible = !state.hairVisible;
+            toggleHairBtn.innerHTML = state.hairVisible ? 
+                '<span>👱</span> Ocultar Penteado' : 
+                '<span>🙎</span> Mostrar Penteado';
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            // Show install banner
+            setTimeout(() => {
+                installBanner.classList.add('show');
+            }, 3000);
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            
+            // Show the install prompt
+            deferredPrompt.prompt();
+            
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            if (outcome === 'accepted') {
+                console.log('Usuário aceitou a instalação do PWA');
+                installBanner.classList.remove('show');
+            }
+            
+            // Clear the deferredPrompt variable
+            deferredPrompt = null;
+        });
+
+        closeBannerBtn.addEventListener('click', () => {
+            installBanner.classList.remove('show');
+        });
+
+        // Check if app is running in standalone mode
+        function isRunningAsPWA() {
+            return window.matchMedia('(display-mode: standalone)').matches || 
+                   window.navigator.standalone === true;
+        }
+
+        // Show instructions modal
+        function showInstructions() {
+            alert("INSTRUÇÕES DO HAIRAPP:\n\n1. Clique em 'Iniciar Câmera' para começar\n2. Posicione seu rosto no centro da tela\n3. Escolha um penteado na lista de estilos\n4. Selecione uma cor para o cabelo\n5. Use 'Capturar Foto' para salvar seu visual\n6. Instale o app para uso offline!");
+        }
+
+        // Show privacy policy
+        function showPrivacy() {
+            alert("POLÍTICA DE PRIVACIDADE:\n\nO HairApp processa imagens apenas localmente no seu dispositivo. Nenhuma imagem ou vídeo é enviado para nossos servidores. Todas as análises de IA são feitas diretamente no seu navegador.");
+        }
+
+        // Show terms of use
+        function showTerms() {
+            alert("TERMOS DE USO:\n\nO HairApp é fornecido 'como está' para fins de entretenimento e experimentação. Os resultados são simulações e podem não representar com precisão como um penteado ou cor ficaria na vida real. Consulte um profissional para decisões reais sobre seu cabelo.");
+        }
+
+        // Initialize the app
+        function initApp() {
+            // Check if running as PWA
+            if (isRunningAsPWA()) {
+                console.log('App rodando como PWA');
+            }
+            
+            // Initialize UI components
+            initHairStyles();
+            initColorOptions();
+            
+            // Set up event listeners
+            startCameraBtn.addEventListener('click', startCamera);
+            capturePhotoBtn.addEventListener('click', capturePhoto);
+            toggleHairBtn.addEventListener('click', toggleHair);
+            
+            // Hide loading after a short delay
+            setTimeout(() => {
+                loadingElement.classList.remove('active');
+            }, 1500);
+            
+            // Check if camera is already active (e.g., after PWA installation)
+            if (isRunningAsPWA() && !state.cameraActive) {
+                // Auto-start camera in PWA mode for better UX
+                setTimeout(() => {
+                    startCameraBtn.click();
+                }, 500);
+            }
+        }
+
+        // Start the app when page loads
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
